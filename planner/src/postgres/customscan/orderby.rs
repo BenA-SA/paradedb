@@ -491,11 +491,12 @@ where
 
                 match sort_type {
                     SortExpressionType::Score => {
-                        if let Some(OrderByStyle::VectorDistance { name, .. }) =
+                        if let Some(OrderByStyle::VectorDistance { name, metric, .. }) =
                             pathkey_styles.first()
                         {
                             vector_decline.get_or_insert_with(|| VectorSortDecline {
                                 column: name.clone(),
+                                operator: *metric,
                                 reason: VectorSortReason::ScoreTiebreak,
                             });
                             continue;
@@ -575,6 +576,7 @@ where
                             ) {
                                 vector_decline.get_or_insert(VectorSortDecline {
                                     column: field_name,
+                                    operator: metric,
                                     reason,
                                 });
                                 continue;
@@ -596,9 +598,9 @@ where
                             return PathKeyInfo::Unusable(UnusableReason::Vector(
                                 VectorSortDecline {
                                     column: field_name,
+                                    operator: op_metric,
                                     reason: VectorSortReason::MetricMismatch {
                                         index: field_metric,
-                                        operator: op_metric,
                                     },
                                 },
                             ));
