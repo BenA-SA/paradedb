@@ -19,7 +19,7 @@
 use std::sync::Arc;
 
 use crate::api::{
-    AggVisibility, CTID_FIELD_NAME, FieldName, HashSet, MvccVisibility, is_agg_funcoid,
+    AggVisibility, CTID_FIELD_NAME, CountLimit, FieldName, HashSet, MvccVisibility, is_agg_funcoid,
     pdb_agg_spec,
 };
 use crate::customscan::builders::custom_path::RestrictInfoType;
@@ -483,10 +483,29 @@ impl AggregateType {
     ) -> MvccVisibility {
         MvccVisibility::resolve_shared(aggregates.filter_map(|agg_type| match agg_type {
             AggregateType::Custom {
-                mvcc_visibility, ..
-            } => Some(mvcc_visibility.at_execution(estate)),
+                agg_json,
+                mvcc_visibility,
+                ..
+            } => {
+                let visibility = mvcc_visibility.at_execution(estate);
+                CountLimit::check_visibility(agg_json, visibility);
+                Some(visibility)
+            }
             _ => None,
         }))
+    }
+
+    /// The cap on this aggregate's count. Only a `pdb.agg()` count can have one.
+    pub fn count_limit(&self) -> Option<CountLimit> {
+        match self {
+            AggregateType::Custom { agg_json, .. } => CountLimit::of(agg_json),
+            AggregateType::CountAny { .. }
+            | AggregateType::Count { .. }
+            | AggregateType::Sum { .. }
+            | AggregateType::Avg { .. }
+            | AggregateType::Min { .. }
+            | AggregateType::Max { .. } => None,
+        }
     }
 
     pub fn result_type_oid(&self) -> pg_sys::Oid {
