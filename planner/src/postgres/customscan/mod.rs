@@ -184,11 +184,8 @@ pub trait CustomScan: Default + Sized {
 
     fn end_custom_scan(state: &mut CustomScanStateWrapper<Self>);
 
-    fn add_planner_warning<
-        S: Into<String>,
-        C: crate::postgres::planner_warnings::ToWarningContexts,
-    >(
-        message: S,
+    fn add_planner_warning<C: crate::postgres::planner_warnings::ToWarningContexts>(
+        message: impl Into<crate::postgres::planner_warnings::WarningText>,
         contexts: C,
     ) {
         crate::postgres::planner_warnings::add_planner_warning(
@@ -201,11 +198,10 @@ pub trait CustomScan: Default + Sized {
     }
 
     fn add_detailed_planner_warning<
-        S: Into<String>,
         C: crate::postgres::planner_warnings::ToWarningContexts,
         D: IntoIterator<Item = String>,
     >(
-        message: S,
+        message: impl Into<crate::postgres::planner_warnings::WarningText>,
         contexts: C,
         details: D,
     ) {
