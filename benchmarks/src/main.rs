@@ -21,7 +21,7 @@ use regex::Regex;
 use serde::Serialize;
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -578,6 +578,22 @@ async fn eval_param(
         .with_context(|| format!("Failed to evaluate [params] `{name}` = `{expr}`"))
 }
 
+/// Sets `settings` on the index build session.
+async fn apply_build_settings(
+    conn: &mut PgConnection,
+    settings: &BTreeMap<String, String>,
+) -> anyhow::Result<()> {
+    for (name, value) in settings {
+        sqlx::query("SELECT set_config($1, $2, false)")
+            .bind(name)
+            .bind(value)
+            .execute(&mut *conn)
+            .await
+            .with_context(|| format!("Failed to set `{name}`"))?;
+    }
+    Ok(())
+}
+
 async fn process_index_creation(args: &IndexTarget) -> anyhow::Result<Vec<IndexCreationResult>> {
     let mut conn = PgConnection::connect(&args.url)
         .await
@@ -621,6 +637,9 @@ async fn process_index_creation(args: &IndexTarget) -> anyhow::Result<Vec<IndexC
             )?;
         }
     }
+
+    let (config, _) = load_dataset_config(&format!("datasets/{}/config.toml", args.dataset))?;
+    apply_build_settings(&mut conn, &config.index(&args.index).build_settings).await?;
 
     let index_sql = format!("datasets/{}/indexes/{}.sql", args.dataset, args.index);
     let statements = queries(Path::new(&index_sql));

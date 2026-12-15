@@ -73,4 +73,11 @@ statement_timeout_ms = 60000
 
 With these settings, `--index vector_by_embedding` selects the `vector` queries and applies a 60-second PostgreSQL statement timeout. Queries that cannot complete within the k6 measurement window may produce a profile without latency samples.
 
+`[indexes.{index}.build_settings]` lists settings for the session that creates the index:
+
+```toml
+[indexes.vector_by_join_key.build_settings]
+"paradedb.vector_allow_scalar_partition" = "on"
+```
+
 To onboard a new dataset or refresh heap snapshots in CI, see [DATASET_PREPARATION.md](DATASET_PREPARATION.md).
