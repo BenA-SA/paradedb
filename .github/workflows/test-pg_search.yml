@@ -14,6 +14,7 @@ on:
     paths:
       - ".cargo/config.toml"
       - ".github/actions/setup-pg-search-toolchain/**"
+      - ".github/actions/setup-pgdg/**"
       - ".github/actions/setup-postgres/**"
       - ".github/scripts/setup_crashdumps.sh"
       - ".github/workflows/test-pg_search.yml"
